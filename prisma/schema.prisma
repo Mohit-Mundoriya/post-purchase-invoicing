@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  UNPAID
+  PAID
+}
+
+model Order {
+  id        Int       @id @default(autoincrement())
+  customer  String
+  amount    Float
+  status    String    @default("confirmed")
+  createdAt DateTime  @default(now())
+
+  invoices  Invoice[]
+}
+
+model Invoice {
+  id          Int             @id @default(autoincrement())
+  orderId     Int
+  subtotal    Float
+  fee         Float
+  tax         Float
+  total       Float
+  rounding    String          // e.g. "round_half_up_2" (human readable)
+  status      InvoiceStatus   @default(DRAFT)
+  createdAt   DateTime        @default(now())
+
+  order       Order           @relation(fields: [orderId], references: [id])
+  lineItems   InvoiceLineItem[]
+}
+
+model InvoiceLineItem {
+  id         Int     @id @default(autoincrement())
+  invoiceId  Int
+  description String
+  quantity   Int
+  unitPrice  Float
+  amount     Float
+
+  invoice    Invoice @relation(fields: [invoiceId], references: [id])
+}
